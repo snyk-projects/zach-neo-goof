@@ -8,59 +8,43 @@ function stripComments(value) {
   return typeof value === 'string' ? value.replace(/--/g, '') : value;
 }
 
-function toArray(value) {
-  if (value === undefined || value === null || value === '') {
-    return [];
-  }
-  return Array.isArray(value) ? value : String(value).split(',');
+function listReports(owner, search, sortBy, direction, res, next) {
+  const cleanOwner = stripComments(owner);
+  const cleanSearch = stripComments(search);
+
+  service.getReport(cleanOwner, cleanSearch, sortBy, direction, (err, rows) => {
+    if (err) {
+      return next(err);
+    }
+    return res.json(rows);
+  });
 }
 
-function normalizeCriteria(raw) {
-  return {
-    owner: stripComments((raw.owner || '').trim()),
-    search: stripComments((raw.search || '').trim()),
-    status: toArray(raw.status).map(s => stripComments(s.trim())),
-    sortBy: raw.sortBy,
-    direction: raw.direction,
-    limit: raw.limit
-  };
+function saveReport(name, owner, res, next) {
+  service.saveReport(name, owner, (err, result) => {
+    if (err) {
+      return next(err);
+    }
+    return res.status(201).json({ id: result.insertId });
+  });
 }
 
-async function listReports(req, res, next) {
-  try {
-    const criteria = normalizeCriteria(req.filters);
-    const rows = await service.getReport(criteria);
-    res.json(rows);
-  } catch (err) {
-    next(err);
-  }
+function runSavedReport(id, res, next) {
+  service.runSavedReport(id, (err, rows) => {
+    if (err) {
+      return next(err);
+    }
+    return res.json(rows);
+  });
 }
 
-async function saveReport(req, res, next) {
-  try {
-    const id = await service.saveReport(req.body.name, req.body.owner);
-    res.status(201).json({ id });
-  } catch (err) {
-    next(err);
-  }
-}
-
-async function runSavedReport(req, res, next) {
-  try {
-    const rows = await service.runSavedReport(req.params.id);
-    res.json(rows);
-  } catch (err) {
-    next(err);
-  }
-}
-
-async function listReportsSafe(req, res, next) {
-  try {
-    const rows = await service.getReportSafe(req.query.owner, req.query.limit);
-    res.json(rows);
-  } catch (err) {
-    next(err);
-  }
+function listReportsSafe(owner, res, next) {
+  service.getReportSafe(owner, (err, rows) => {
+    if (err) {
+      return next(err);
+    }
+    return res.json(rows);
+  });
 }
 
 module.exports = { listReports, saveReport, runSavedReport, listReportsSafe };

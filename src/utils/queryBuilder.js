@@ -1,48 +1,28 @@
-// Steps 3-4 (PROPAGATION): tainted values are spliced into SQL fragments by
-// string concatenation, template literals, and array map/join, then
-// the fragments are assembled into one statement.
+// Steps 3-4 (PROPAGATION): tainted strings are spliced into the SQL statement
+// across several helper functions using plain string concatenation.
 
-function buildWhere(criteria) {
-  const clauses = [];
-
-  if (criteria.owner) {
-    clauses.push("owner = '" + criteria.owner + "'");
+function appendSearch(sql, search) {
+  if (search) {
+    sql += " AND title LIKE '%" + search + "%'";
   }
-
-  if (criteria.search) {
-    clauses.push(`title LIKE '%${criteria.search}%'`);
-  }
-
-  if (criteria.status && criteria.status.length > 0) {
-    const list = criteria.status.map(s => `'${s}'`).join(', ');
-    clauses.push('status IN (' + list + ')');
-  }
-
-  return clauses.length > 0 ? 'WHERE ' + clauses.join(' AND ') : '';
+  return sql;
 }
 
 // Identifiers (column names, direction) cannot be bound as parameters, so
 // they need an allowlist. This code has none.
-function buildOrder(sortBy, direction) {
-  if (!sortBy) {
-    return '';
+function appendOrder(sql, sortBy, direction) {
+  if (sortBy) {
+    sql += ' ORDER BY ' + sortBy + ' ' + (direction || 'ASC');
   }
-  return `ORDER BY ${sortBy} ${direction || 'ASC'}`;
+  return sql;
 }
 
-function buildLimit(limit) {
-  return limit ? 'LIMIT ' + limit : '';
-}
-
-function buildReportQuery(criteria) {
-  return [
-    'SELECT id, title, owner, status, created_at FROM reports',
-    buildWhere(criteria),
-    buildOrder(criteria.sortBy, criteria.direction),
-    buildLimit(criteria.limit)
-  ]
-    .filter(Boolean)
-    .join(' ');
+function buildReportQuery(owner, search, sortBy, direction) {
+  let sql =
+    "SELECT id, title, owner, status, created_at FROM reports WHERE owner = '" + owner + "'";
+  sql = appendSearch(sql, search);
+  sql = appendOrder(sql, sortBy, direction);
+  return sql;
 }
 
 module.exports = { buildReportQuery };
