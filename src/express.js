@@ -214,7 +214,7 @@ app.post('/login', (req, res, next) => {
     return res.status(401).send();
   }
 
-  // Intentionally insecure plaintext password comparison
+  // Intentionally insecure plaintext password comparison add a sanitizer to remediate...
   User.find(
     {
       username: req.body.username,
