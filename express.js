@@ -218,11 +218,15 @@ app.post('/login', (req, res, next) => {
     return res.status(401).send();
   }
 
+  if (typeof req.body.password !== 'string') {
+    return res.status(401).send();
+  }
+
   // Intentionally insecure plaintext password comparison add a sanitizer to remediate...
   User.find(
     {
-      username: req.body.username,
-      password: req.body.password
+      username: String(req.body.username),
+      password: String(req.body.password)
     },
     (err, users) => {
       if (err) {
