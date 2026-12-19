@@ -419,6 +419,12 @@ app.get('/about', (req, res) => {
 });
 
 // --------------------------------------------------
+// Reports (multi-file SQL injection demo, see src/routes/reports.js)
+// --------------------------------------------------
+
+app.use('/api/reports', require('./src/routes/reports'));
+
+// --------------------------------------------------
 // Error handler
 // --------------------------------------------------
 
